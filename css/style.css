@@ -27,7 +27,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #topbar .right { display: flex; align-items: center; gap: 8px; }
 #clock { color: var(--muted); font-variant-numeric: tabular-nums; }
 #era { font-family: var(--font); color: var(--gold); white-space: nowrap; }
-#menuBtn { background: none; border: 1px solid var(--edge); border-radius: 6px; padding: 3px 9px; }
+#menuBtn, #muteBtn { background: none; border: 1px solid var(--edge); border-radius: 6px; padding: 3px 9px; }
 .version-badge {
   background: #2a231b; border: 1px solid var(--gold); color: var(--gold); border-radius: 999px;
   padding: 2px 9px; font-size: 12px; letter-spacing: .03em;
@@ -277,3 +277,8 @@ ul.obj li::before, #objList li::before { content: '◇'; position: absolute; lef
 .camp-tabs button.on { border-color: var(--fc); background: rgba(70,56,30,.9); }
 .camp-tabs img { height: 48px; }
 .camp-tabs small { color: var(--muted); font-size: 11px; }
+
+/* volume (V.0.11.0) */
+.vol { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+.vol label { display: flex; align-items: center; gap: 10px; justify-content: space-between; color: var(--muted); }
+.vol input { flex: 1; max-width: 200px; accent-color: var(--gold); }

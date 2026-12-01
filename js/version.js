@@ -12,9 +12,23 @@
 
 export const GAME_TITLE = 'Ombra & Corona';
 export const BRAND = 'GPverse';
-export const VERSION = 'V.0.10.0';
+export const VERSION = 'V.0.11.0';
 
 export const HISTORY = [
+  {
+    version: 'V.0.11.0',
+    date: '2026-12-01',
+    title: 'Suoni e musica',
+    changes: [
+      'Arrivano suoni e musica, tutti generati nel browser (nessun file audio): spade, frecce, colpi sugli edifici, crolli, asce e picconi dei lavoratori, ruggiti, ululati',
+      'Campanella quando un\'unità è pronta, martellate quando finisci un edificio, corno di guerra per gli allarmi, fanfara per la nuova era, arpeggio quando l\'eroe sale di livello',
+      'Musica d\'atmosfera generativa, diversa per ogni popolo (Uomini epica, Elfi luminosa, Nani solenne, Ombra cupa); d\'inverno rallenta e si scurisce',
+      'In battaglia entrano i tamburi; a fine partita jingle di vittoria o di sconfitta',
+      'Si sente solo ciò che è vicino all\'inquadratura, con il volume che cala con la distanza',
+      'Pulsante 🔊 nella barra in alto e tasto M per il muto; volume di effetti e musica regolabile nella Pausa (resta salvato)',
+      'Missione I Picchi delle Aquile un po\' più facile: l\'avamposto parte con meno soldati e attacca più tardi',
+    ],
+  },
   {
     version: 'V.0.10.0',
     date: '2026-11-25',

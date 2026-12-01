@@ -81,8 +81,8 @@ export const CAMPAIGNS = {
         map: 'monti', seed: 4303,
         mapOverrides: { sites: ['eagle_nest', 'deep_mine'], pairs: ['troll_cave'], crown: false, rift: false },
         enemy: 'shadow', difficulty: 'normal',
-        ai: { firstWave: 360 },
-        enemyStart: { res: { food: 400, wood: 300, gold: 150 }, units: { villager: 4, soldier: 3 } },
+        ai: { firstWave: 420 },
+        enemyStart: { res: { food: 400, wood: 300, gold: 150 }, units: { villager: 4, soldier: 2 } },
         start: { era: 2, res: { food: 350, wood: 350, stone: 150, gold: 150 } },
         intro: [
           'Sui Monti Grigi l\'Ombra ha costruito un avamposto per controllare i valichi.',

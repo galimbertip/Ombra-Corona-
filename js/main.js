@@ -13,6 +13,7 @@ import { CROWN, HIRE_BJARN, MINE_AWAKEN, hireBlock, hireBjarn } from './creature
 import { SEASONS } from './seasons.js';
 import { TINT, applyTint } from './assets.js';
 import { Game } from './game.js';
+import * as audio from './audio.js';
 import { CAMPAIGNS, findMission } from './campaign.js';
 import { AI } from './ai.js';
 import { updateBars } from './entities.js';
@@ -40,6 +41,9 @@ let scene, game, ai;
 // cam.dist = quante celle si vedono in altezza
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
 const cam = { tx: 12, tz: 50, yaw: CAM_YAW, pitch: CAM_PITCH, dist: 18 };
+// audio (V.0.11.0): si sente ciò che è vicino al centro dell'inquadratura; si sblocca al primo gesto
+audio.setListener(() => ({ x: cam.tx, z: cam.tz, r: cam.dist * 1.6 }));
+for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => audio.unlock(), { capture: true });
 
 function makeScene() {
   scene = new THREE.Scene();
@@ -143,6 +147,7 @@ let selection = [];
 function setSelection(list) {
   selection.forEach(e => { if (e.ring) e.ring.visible = false; });
   selection = list.filter(Boolean);
+  if (selection.some(e => e.faction === PLAYER)) audio.sfx('select');
   selection.forEach(e => {
     if (e.ring) {
       e.ring.visible = true;
@@ -264,6 +269,7 @@ function confirmColonize() {
 function command(sx, sy) {
   const p = screenToGround(sx, sy);
   if (!p) return;
+  audio.sfx('order');
   const target = pickAt(sx, sy);
   const units = myUnits();
   const b = selection.find(e => e.kind === 'building' && e.faction === PLAYER);
@@ -392,6 +398,7 @@ window.addEventListener('keydown', e => {
   keys.add(e.key.toLowerCase());
   const k = e.key.toLowerCase();
   if (k === 'escape') { if (placing) cancelPlacing(); else if (colonizing) stopColonize(); else if ($('#history').open) $('#history').close(); else setSelection([]); }
+  if (k === 'm') toggleMute();
   if (k === 'h') { const tc = game.buildings.find(b => b.faction === PLAYER && b.type === 'tc'); if (tc) { setSelection([tc]); cam.tx = tc.x; cam.tz = tc.z; } }
   if (k === 'p') togglePause();
   if (k === 'q') rotateView(-1);
@@ -437,6 +444,7 @@ if (!isTouch) $('#boxBtn').hidden = true;
 // ---- interfaccia -------------------------------------------------------------------
 let toastTimer = null;
 function toast(text) {
+  if (/insufficient|al massimo|Coda piena|Non puoi|non puoi/.test(text)) audio.sfx('error');
   const el = $('#toast');
   el.textContent = text;
   el.classList.add('show');
@@ -909,8 +917,31 @@ function startGame(mission = null) {
   game.on('died', e => { if (selection.includes(e)) setSelection(selection.filter(x => x !== e)); });
   game.on('alarm', (t, sub) => banner(t, sub));
   game.on('site', () => { if (selection[0]?.kind === 'site') refreshPanel(true); });
-  game.on('objectives', renderObjectives);
+  game.on('objectives', m => { renderObjectives(); audio.sfx('bell'); });
+  // ---- suoni (V.0.11.0) ----
+  game.on('hit', (t, a) => {
+    if (!a) return;
+    if (t.kind === 'building') audio.sfx('thud', t.x, t.z);
+    else if (a.ranged && !a.creature) return;                       // la freccia ha già il suo sibilo
+    else audio.sfx(a.creature || a.type === 'knight' || a.type === 'villager' ? 'hit' : 'sword', t.x, t.z);
+    if (t.faction === PLAYER || a.faction === PLAYER) audio.music.tension(0.25);
+  });
+  game.on('shoot', f => audio.sfx('arrow', f.x, f.z, 0.8));
+  game.on('trained', u => { if (u?.faction === PLAYER) audio.sfx('bell', null, null, 0.7); });
+  game.on('built', b => { if (b.faction === PLAYER) audio.sfx('built'); });
+  game.on('died', e => {
+    if (e.kind === 'building') audio.sfx('collapse', e.x, e.z);
+    else if (['dragon', 'troll', 'flame'].includes(e.type)) audio.sfx('roar', e.x, e.z);
+    else audio.sfx('death', e.x, e.z, 0.7);
+  });
+  game.on('alarm', () => audio.sfx('horn'));
+  game.on('site', () => audio.sfx('coins'));
+  game.on('ability', () => audio.sfx('magic'));
+  game.on('level', h => { if (h.faction === PLAYER) audio.sfx('level'); });
+  game.on('era', f => { if (f === PLAYER) audio.sfx('fanfare'); });
+  game.on('season', se => { audio.sfx('season'); audio.music.setSeason(se.id); });
   game.on('over', (result, reason) => {
+    audio.music.stop(); audio.sfx(result === 'win' ? 'win' : 'lose');
     $('#nextMission').hidden = true;
     if (currentMission && result === 'win') {
       const { campaign, index } = findMission(currentMission.id);
@@ -939,6 +970,7 @@ function startGame(mission = null) {
   if (mission) banner(mission.title, mission.place);
   else toast(`${game.map.name}: raccogli risorse, costruisci case e una caserma. Distruggi la base nemica (${FACTIONS[game.enemy].names.tc})!`);
   renderObjectives();
+  audio.music.start(PLAYER);
   $('#mapInfo').textContent = mission ? `Missione: ${mission.title} · ${mission.place}` : `${game.map.name} · seme ${game.seed} · ${FACTIONS[PLAYER].name} contro ${FACTIONS[game.enemy].name}`;
 }
 function disposeScene() {
@@ -948,6 +980,7 @@ function disposeScene() {
 function backToMenu() {
   $('#hud').hidden = true; $('#over').hidden = true; $('#start').hidden = false;
   renderStats();
+  audio.music.start('menu');
   if (game) { disposeScene(); game = null; }
 }
 // scelta della fazione e della mappa
@@ -1039,6 +1072,20 @@ $('#toMenu').onclick = backToMenu;
 
 // ---- ciclo principale -------------------------------------------------------------
 let last = performance.now(), uiT = 0, miniT = 0;
+// rumori del lavoro e delle creature vicine all'inquadratura (V.0.11.0)
+let ambT = 0;
+const WORK_SFX = { tree: 'wood', gold: 'stone', stone: 'stone', bush: 'food', food: 'food' };
+function ambientSounds(dt) {
+  if ((ambT -= dt) > 0) return;
+  ambT = 0.35 + Math.random() * 0.3;
+  const near = game.units.filter(u => u.alive && Math.abs(u.x - cam.tx) + Math.abs(u.z - cam.tz) < cam.dist * 1.6);
+  const workers = near.filter(u => u.state === 'gather' && u.swing > 0);
+  if (workers.length) { const u = workers[Math.floor(Math.random() * workers.length)]; audio.sfx(WORK_SFX[u.gatherType] || 'food', u.x, u.z, 0.6); }
+  if (Math.random() < 0.02) {
+    const beast = near.find(u => u.faction === 'neutral' && ['wolf', 'troll', 'dragon'].includes(u.type));
+    if (beast) audio.sfx(beast.type === 'wolf' ? 'howl' : 'roar', beast.x, beast.z, 0.5);
+  }
+}
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000);
@@ -1047,6 +1094,7 @@ function loop(now) {
   keyboardCamera(dt);
   updateCamera();
   if (!paused) { game.update(dt); ai.update(dt); }
+  if (!paused) ambientSounds(dt);
   for (const u of game.units) updateBars(u, camera, selection.includes(u));
   for (const b of game.buildings) updateBars(b, camera, selection.includes(b));
   updateEffects(dt);
@@ -1066,3 +1114,13 @@ requestAnimationFrame(loop);
 
 // accesso per i test automatici
 window.__ombra = { get game() { return game; }, get ai() { return ai; }, startGame, cam, setSelection, command, VERSION };
+
+// ---- comandi dell'audio (V.0.11.0) ----------------------------------------------------
+function toggleMute() { const m = audio.toggleMute(); $('#muteBtn').textContent = m ? '🔇' : '🔊'; }
+$('#muteBtn').textContent = audio.settings.muted ? '🔇' : '🔊';
+$('#muteBtn').onclick = toggleMute;
+$('#volSfx').value = audio.settings.sfx * 100;
+$('#volMusic').value = audio.settings.music * 100;
+$('#volSfx').oninput = e => { audio.setVolume('sfx', e.target.value / 100); audio.sfx('sword'); };
+$('#volMusic').oninput = e => audio.setVolume('music', e.target.value / 100);
+audio.music.start('menu');   // parte al primo clic (il browser lo richiede)

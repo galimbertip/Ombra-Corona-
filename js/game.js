@@ -47,7 +47,7 @@ export class Game {
     this.map = { ...pickMap(map, () => (seed % 997) / 997), ...(mission?.mapOverrides || {}) };
     this.time = 0;
     this.over = null;              // 'win' | 'lose'
-    this.listeners = { message: [], over: [], died: [], era: [], level: [], ability: [], season: [], territory: [], alarm: [], site: [], objectives: [] };
+    this.listeners = { message: [], over: [], died: [], era: [], level: [], ability: [], season: [], territory: [], alarm: [], site: [], objectives: [], hit: [], shoot: [], trained: [], built: [] };
     const w = buildWorld(scene, seed, this.map, [this.player, this.enemy]);
     this.grid = w.grid; this.nodes = w.nodes; this.ground = w.ground;
     this.bases = w.bases; this.groundCanvas = w.groundCanvas;
@@ -464,6 +464,7 @@ export class Game {
     if (target.armorUntil > this.time) amount *= 0.5;                       // Muro di Scudi
     if (target.kind === 'building' && attacker && attacker.siege > 1) amount *= attacker.siege; // Arborei contro le mura
     target.hp -= amount;
+    this.emit('hit', target, attacker);   // per i suoni (V.0.11.0)
     if (target.kind === 'unit') target.hitT = 0.15;
     if (target.kind === 'unit' && attacker && target.alive) {
       // reazione: i militari inattivi rispondono, i contadini scappano verso casa
@@ -548,7 +549,7 @@ export class Game {
       if (q.t >= q.time) {
         b.queue.shift();
         if (q.type === 'era') this.advanceEra(b.faction);
-        else this.spawnNear(b, q.type);
+        else this.emit('trained', this.spawnNear(b, q.type));
         // addestramento continuo: appena finita un'unità ne riparte un'altra uguale, se ci sono risorse
         if (b.repeat && !b.queue.length) this.train(b, b.repeat, true);
       }
@@ -586,6 +587,7 @@ export class Game {
     m.position.set(from.x, y0, from.z);
     this.scene.add(m);
     this.arrows.push({ m, from, target, damage, t: 0, sx: from.x, sz: from.z, y0 });
+    this.emit('shoot', from);
   }
   updateArrows(dt) {
     for (let i = this.arrows.length - 1; i >= 0; i--) {
@@ -712,7 +714,7 @@ export class Game {
           const st = BUILDINGS[b.type];
           b.progress = Math.min(1, b.progress + dt / st.time);
           b.hp = Math.max(b.hp, Math.floor(b.maxHp * b.progress));
-          if (b.progress >= 1) { b.built = true; b.hp = b.maxHp; this.msg(b.faction, `${FACTIONS[b.faction].names[b.type]} completata`); }
+          if (b.progress >= 1) { b.built = true; b.hp = b.maxHp; this.emit('built', b); this.msg(b.faction, `${FACTIONS[b.faction].names[b.type]} completata`); }
           b.updateConstructionLook();
         } else this.approach(u, b, dt);
         break;

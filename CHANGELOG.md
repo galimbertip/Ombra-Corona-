@@ -10,6 +10,15 @@ A ogni rilascio aggiorna **entrambi**, più `window.BUILD` in `index.html`.
 
 ---
 
+## V.0.11.0 — Suoni e musica · 2026-12-01
+- Arrivano suoni e musica, tutti generati nel browser (nessun file audio): spade, frecce, colpi sugli edifici, crolli, asce e picconi dei lavoratori, ruggiti, ululati
+- Campanella quando un'unità è pronta, martellate quando finisci un edificio, corno di guerra per gli allarmi, fanfara per la nuova era, arpeggio quando l'eroe sale di livello
+- Musica d'atmosfera generativa, diversa per ogni popolo (Uomini epica, Elfi luminosa, Nani solenne, Ombra cupa); d'inverno rallenta e si scurisce
+- In battaglia entrano i tamburi; a fine partita jingle di vittoria o di sconfitta
+- Si sente solo ciò che è vicino all'inquadratura, con il volume che cala con la distanza
+- Pulsante 🔊 nella barra in alto e tasto M per il muto; volume di effetti e musica regolabile nella Pausa (resta salvato)
+- Missione I Picchi delle Aquile un po' più facile: l'avamposto parte con meno soldati e attacca più tardi
+
 ## V.0.10.0 — Quattro campagne · 2026-11-25
 - Arrivano le campagne di Elfi, Nani e Ombra: in tutto quattro campagne e 17 missioni, scelte con le schede dei quattro popoli
 - Il Canto del Bosco d'Oro (Elfi): Le Radici Malate · La Signora del Bosco · Il Drago dell'Inverno · L'Ultima Luce

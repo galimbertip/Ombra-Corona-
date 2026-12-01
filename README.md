@@ -1,6 +1,6 @@
 # Ombra & Corona · GPverse
 
-**Versione corrente: V.0.10.0 (Quattro campagne)** · [Storia delle versioni](CHANGELOG.md) · [Documento di design](docs/GDD.md)
+**Versione corrente: V.0.11.0 (Suoni e musica)** · [Storia delle versioni](CHANGELOG.md) · [Documento di design](docs/GDD.md)
 
 RTS 3D leggero nel browser, in un mondo fantasy dal sapore tolkieniano con nomi originali.
 Il motore viene da *Age of Empires*, gli eroi da *Warcraft III*, i territori e le stagioni da *Northgard*.
@@ -42,6 +42,7 @@ js/ai.js          IA nemica (gioca la fazione che non hai scelto)
 js/maps.js        ambientazioni (terreno, luce, stagioni, creature): per aggiungerne una basta una voce nuova
 js/territory.js   regioni, confini, colonizzazione e bonus
 js/seasons.js     ciclo delle stagioni e inverno
+js/audio.js       suoni e musica sintetizzati (Web Audio, nessun file)
 js/campaign.js    campagne e missioni: racconto, obiettivi, razzie
 js/creatures.js   creature, luoghi della mappa, Bjarn, aquile e Corona d'Ombra
 js/main.js        camera, input PC/touch, HUD, minimappa, schermate

@@ -12,10 +12,10 @@
   <!-- Versione della build: va aggiornata insieme a js/version.js. Serve a non far mescolare
        al browser file vecchi e nuovi dopo un aggiornamento (GitHub Pages tiene i file in cache). -->
   <script>
-    window.BUILD = 'V.0.10.0';
+    window.BUILD = 'V.0.11.0';
     (function () {
       var v = '?v=' + window.BUILD;
-      var mods = ['main', 'version', 'config', 'assets', 'world', 'entities', 'game', 'ai', 'maps', 'territory', 'seasons', 'creatures', 'campaign'];
+      var mods = ['main', 'version', 'config', 'assets', 'world', 'entities', 'game', 'ai', 'maps', 'territory', 'seasons', 'creatures', 'campaign', 'audio'];
       var map = { imports: {} };
       mods.forEach(function (m) { map.imports['./js/' + m + '.js'] = './js/' + m + '.js' + v; });
       map.imports['./lib/three.module.js'] = './lib/three.module.js' + v;
@@ -43,6 +43,7 @@
         <span id="crownInfo" hidden title="Corona d'Ombra: clic per trovarla"></span>
         <span id="clock">0:00</span>
         <button class="version-badge" title="Storia delle versioni"></button>
+        <button id="muteBtn" title="Audio on/off (M)">🔊</button>
         <button id="menuBtn" title="Pausa">☰</button>
       </div>
     </header>
@@ -125,6 +126,10 @@
     <div class="card small">
       <h2>Pausa</h2>
       <p id="mapInfo" class="map-desc"></p>
+      <div class="vol">
+        <label>Effetti <input id="volSfx" type="range" min="0" max="100"></label>
+        <label>Musica <input id="volMusic" type="range" min="0" max="100"></label>
+      </div>
       <div class="menu">
         <button id="resume" class="primary">Riprendi</button>
         <button id="quit">Torna al menu</button>
