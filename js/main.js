@@ -530,7 +530,7 @@ function refreshPanel(force = false) {
   if (!sel.length) {
     if (panelKey !== 'none' || force) {
       panelKey = 'none';
-      el.innerHTML = `<div class="hint">${isTouch ? 'Tocca un\'unità per selezionarla, poi tocca il terreno per darle un ordine.' : 'Clic sinistro: seleziona · trascina: selezione a riquadro · clic destro: ordine · trascina col destro: sposta · Q/E: ruota · WASD/frecce: camera · .: contadino inattivo · H: centro città · R: eroe · 1/2/3: abilità · T: colonizza · clic sul terreno: info regione'}</div>`;
+      el.innerHTML = `<div class="hint">${isTouch ? 'Tocca un\'unità per selezionarla, poi tocca il terreno per darle un ordine.' : 'Clic sinistro: seleziona · trascina: selezione a riquadro · clic destro: ordine · trascina col destro: sposta · Q/E: ruota · WASD/frecce: camera · .: contadino inattivo · H: centro città · R: eroe · 1/2/3: abilità · T: colonizza · M: audio · clic sul terreno: info regione'}</div>`;
     }
     return;
   }
