@@ -12,9 +12,21 @@
 
 export const GAME_TITLE = 'Ombra & Corona';
 export const BRAND = 'GPverse';
-export const VERSION = 'V.0.11.0';
+export const VERSION = 'V.0.11.1';
 
 export const HISTORY = [
+  {
+    version: 'V.0.11.1',
+    date: '2026-12-29',
+    title: 'Grafica rinnovata',
+    changes: [
+      "Ombre vere sotto edifici e alberi, prato con fiori e sassi, neve bianca, confini curvi.",
+      "Sotto ogni unità un cerchietto con il colore del suo popolo: amici e nemici si distinguono.",
+      "Scintille, polvere, fumo, fiamme e cadute animate in battaglia.",
+      "Casa e caserma degli Uomini con proporzioni giuste.",
+      "Icone disegnate e comandi del telefono riordinati.",
+    ],
+  },
   {
     version: 'V.0.11.0',
     date: '2026-12-01',

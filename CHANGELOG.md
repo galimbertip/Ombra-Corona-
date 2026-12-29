@@ -10,6 +10,13 @@ A ogni rilascio aggiorna **entrambi**, più `window.BUILD` in `index.html`.
 
 ---
 
+## V.0.11.1 — Grafica rinnovata · 2026-12-29
+- Ombre vere sotto edifici e alberi, prato con fiori e sassi, neve bianca, confini curvi.
+- Sotto ogni unità un cerchietto con il colore del suo popolo: amici e nemici si distinguono.
+- Scintille, polvere, fumo, fiamme e cadute animate in battaglia.
+- Casa e caserma degli Uomini con proporzioni giuste.
+- Icone disegnate e comandi del telefono riordinati.
+
 ## V.0.11.0 — Suoni e musica · 2026-12-01
 - Arrivano suoni e musica, tutti generati nel browser (nessun file audio): spade, frecce, colpi sugli edifici, crolli, asce e picconi dei lavoratori, ruggiti, ululati
 - Campanella quando un'unità è pronta, martellate quando finisci un edificio, corno di guerra per gli allarmi, fanfara per la nuova era, arpeggio quando l'eroe sale di livello
