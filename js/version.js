@@ -12,9 +12,18 @@
 
 export const GAME_TITLE = 'Ombra & Corona';
 export const BRAND = 'GPverse';
-export const VERSION = 'V.0.11.1';
+export const VERSION = 'V.0.11.2';
 
 export const HISTORY = [
+  {
+    version: 'V.0.11.2',
+    date: '2026-12-29',
+    title: 'Unità che si aggirano',
+    changes: [
+      "Chi cammina ora aggira le unità ferme invece di spingerle via.",
+      "Se il punto d'arrivo è occupato, l'unità si ferma accanto.",
+    ],
+  },
   {
     version: 'V.0.11.1',
     date: '2026-12-29',

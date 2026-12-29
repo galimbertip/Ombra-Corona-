@@ -10,6 +10,10 @@ A ogni rilascio aggiorna **entrambi**, più `window.BUILD` in `index.html`.
 
 ---
 
+## V.0.11.2 — Unità che si aggirano · 2026-12-29
+- Chi cammina ora aggira le unità ferme invece di spingerle via.
+- Se il punto d'arrivo è occupato, l'unità si ferma accanto.
+
 ## V.0.11.1 — Grafica rinnovata · 2026-12-29
 - Ombre vere sotto edifici e alberi, prato con fiori e sassi, neve bianca, confini curvi.
 - Sotto ogni unità un cerchietto con il colore del suo popolo: amici e nemici si distinguono.

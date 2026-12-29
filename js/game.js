@@ -611,11 +611,52 @@ export class Game {
     const wp = u.path[0];
     const dx = wp.x - u.x, dz = wp.z - u.z, d = Math.hypot(dx, dz);
     const step = u.speed * (u.slowUntil > this.time ? 0.5 : 1) * this.seasons.current.speed * dt;
-    if (d <= step) { u.x = wp.x; u.z = wp.z; u.path.shift(); }
-    else { u.x += (dx / d) * step; u.z += (dz / d) * step; }
-    u.face = Math.atan2(dx, dz);
     u.moving = true;
-    return !u.path.length;
+    const by = u.flying ? null : this.inTheWay(u, dx / d, dz / d, d);
+    if (by && d < 0.75) {
+      // il punto da raggiungere è già occupato: se è una tappa si salta, se è l'arrivo ci si ferma accanto
+      const taken = Math.hypot(by.o.x - wp.x, by.o.z - wp.z) < by.r;
+      if (taken && u.path.length > 1) { u.path.shift(); return false; }
+      if (taken && (u.state === 'move' || u.state === 'attackMove')) { u.path = []; return true; }
+    }
+    if (d <= step) { u.x = wp.x; u.z = wp.z; u.path.shift(); u.face = Math.atan2(dx, dz); return !u.path.length; }
+    let vx = dx / d, vz = dz / d;
+    if (by) {
+      // gira attorno a chi è fermo; se da quel lato c'è un ostacolo prova dall'altro
+      const c = Math.cos(by.ang), s = Math.sin(by.ang);
+      for (const side of [by.side, -by.side]) {
+        const nx = vx * c - vz * s * side, nz = vz * c + vx * s * side;
+        if (!this.grid.isFree(Math.floor(u.x + nx * 0.3), Math.floor(u.z + nz * 0.3))) continue;
+        u.avoid = side; u.avoidT = this.time + 0.5;
+        vx = nx; vz = nz; break;
+      }
+    }
+    let x = u.x + vx * step, z = u.z + vz * step;
+    // dopo una deviazione la linea verso la tappa può sfiorare un ostacolo: ci si scivola accanto
+    if (!u.flying && !this.grid.isFree(Math.floor(x), Math.floor(z)) && this.grid.isFree(Math.floor(u.x), Math.floor(u.z))) {
+      if (Math.abs(vx) > 0.05 && this.grid.isFree(Math.floor(u.x + Math.sign(vx) * step), Math.floor(u.z))) { x = u.x + Math.sign(vx) * step; z = u.z; }
+      else if (Math.abs(vz) > 0.05 && this.grid.isFree(Math.floor(u.x), Math.floor(u.z + Math.sign(vz) * step))) { x = u.x; z = u.z + Math.sign(vz) * step; }
+    }
+    u.face = Math.atan2(x - u.x, z - u.z);
+    u.x = x; u.z = z;
+    return false;
+  }
+  // l'unità ferma più vicina sulla strada di u (che va verso vx,vz), con lato e angolo per aggirarla
+  inTheWay(u, vx, vz, far) {
+    let best = null, bf = Math.min(1.1, far + 0.45);
+    for (const o of this.units) {
+      if (o === u || !o.alive || o.flying || !o.stillT || o === u.target) continue;
+      const dx = o.x - u.x, dz = o.z - u.z;
+      if (Math.abs(dx) > 1.6 || Math.abs(dz) > 1.6) continue;
+      const f = dx * vx + dz * vz, l = dz * vx - dx * vz, r = 0.16 + Math.max(0.3, o.radius);
+      if (f <= 0.02 || f - (r - 0.46) >= bf || Math.abs(l) >= r) continue;
+      bf = f - (r - 0.46);
+      const side = u.avoidT > this.time ? u.avoid : Math.abs(l) > 0.06 ? -Math.sign(l) : u.id % 2 ? 1 : -1;
+      // quanto spostarsi di lato, passando dal lato scelto
+      const off = r + l * side;
+      best = { o, r, side, ang: Math.min(1.25, Math.atan2(off, Math.max(0.12, f - 0.1))) };
+    }
+    return best;
   }
   approach(u, target, dt) {
     u.repath -= dt;
@@ -769,23 +810,25 @@ export class Game {
   }
 
   // le unità non si sovrappongono
-  separate() {
-    const us = this.units;
+  // le unità che camminano aggirano quelle ferme (followPath): qui si separano solo quelle ferme e
+  // sovrapposte, e si sposta chi è arrivato per ultimo, non chi era già lì
+  separate(dt) {
+    const us = this.units, free = (x, z) => this.grid.isFree(Math.floor(x), Math.floor(z));
+    for (const u of us) u.stillT = u.moving ? 0 : (u.stillT || 0) + dt;
     for (let i = 0; i < us.length; i++) {
-      const a = us[i]; if (!a.alive) continue;
+      const a = us[i]; if (!a.alive || a.moving) continue;
       for (let j = i + 1; j < us.length; j++) {
-        const b = us[j]; if (!b.alive) continue;
-        const dx = b.x - a.x, dz = b.z - a.z;
+        const b = us[j]; if (!b.alive || b.moving) continue;
+        let dx = b.x - a.x, dz = b.z - a.z;
         if (Math.abs(dx) > 0.5 || Math.abs(dz) > 0.5) continue;
-        const d = Math.hypot(dx, dz) || 0.01;
-        if (d < 0.45) {
-          // chi cammina passa: si spostano solo le unità ferme (niente blocchi frontali)
-          if (a.moving && b.moving) continue;
-          const push = (0.45 - d) * 0.5;
-          const px = dx / d * push, pz = dz / d * push;
-          if (!a.moving && this.grid.isFree(Math.floor(a.x - px), Math.floor(a.z - pz))) { a.x -= px; a.z -= pz; }
-          if (!b.moving && this.grid.isFree(Math.floor(b.x + px), Math.floor(b.z + pz))) { b.x += px; b.z += pz; }
-        }
+        let d = Math.hypot(dx, dz);
+        if (d >= 0.45) continue;
+        if (d < 0.01) { const k = (a.id * 2.4 + b.id) % 6.28; dx = Math.cos(k); dz = Math.sin(k); d = 1; }
+        const push = Math.min(0.45 - Math.min(d, 0.44), 1.2 * dt), px = dx / d * push, pz = dz / d * push;
+        const lastB = b.stillT <= a.stillT;
+        const moveA = () => free(a.x - px, a.z - pz) && (a.x -= px, a.z -= pz, true);
+        const moveB = () => free(b.x + px, b.z + pz) && (b.x += px, b.z += pz, true);
+        if (lastB) moveB() || moveA(); else moveA() || moveB();
       }
     }
   }
