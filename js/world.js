@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.js';
 import { MAP_SIZE, NODES } from './config.js';
 import { tex, makeSprite } from './assets.js';
+import { makeNodeShadows, hideNodeShadow, detailGround } from './fx.js';
 
 // --- PRNG con seed (mulberry32) -------------------------------------------
 export function makeRng(seed) {
@@ -166,7 +167,7 @@ function tileCanvas(image, tile) {
 }
 
 // terreno dipinto: prato, cenere intorno all'Ombra, terra battuta intorno alle basi
-function paintGround(rng, bases, look = {}) {
+function paintGround(rng, bases, look = {}, nodes = [], seed = 1) {
   const size = MAP_SIZE * PX;
   const c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d');
@@ -198,7 +199,7 @@ function paintGround(rng, bases, look = {}) {
     g.fillStyle = grd; g.fillRect(x - r, y - r, r * 2, r * 2);
   }
   if (look.tint) { g.fillStyle = look.tint; g.fillRect(0, 0, size, size); }
-  g.strokeStyle = 'rgba(20,25,10,0.5)'; g.lineWidth = PX; g.strokeRect(0, 0, size, size);
+  detailGround(g, size, PX, makeRng(seed + 23), nodes, look, (x, z) => ash(x, z) > 0.5 || dirt(x, z) > 0.4);
   return c;
 }
 
@@ -306,7 +307,7 @@ export function buildWorld(scene, seed, mapDef, factions = ['men', 'shadow']) {
     }
   }
 
-  const groundCanvas = paintGround(rng, bases, mapDef.ground || {});
+  const groundCanvas = paintGround(rng, bases, mapDef.ground || {}, nodes, seed);
   const groundTex = new THREE.CanvasTexture(groundCanvas);
   groundTex.colorSpace = THREE.SRGBColorSpace;
   groundTex.anisotropy = 8;
@@ -349,11 +350,13 @@ function buildNodeSprites(scene, nodes, rng) {
     sp.center.set(0.5, 0.12);
     sp.position.set(n.x + 0.5 + (rng() - 0.5) * 0.15, 0, n.z + 0.5 + (rng() - 0.5) * 0.15);
     sp.userData.node = n;
-    n.sprite = sp;
+    n.sprite = sp; n.spriteName = look.name;
     scene.add(sp);
   }
+  makeNodeShadows(scene, nodes);
 }
 
 export function hideNode(node) {
+  hideNodeShadow(node);
   if (node.sprite) { node.sprite.visible = false; node.sprite.parent?.remove(node.sprite); }
 }

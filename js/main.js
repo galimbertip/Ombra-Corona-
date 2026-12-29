@@ -17,6 +17,7 @@ import * as audio from './audio.js';
 import { CAMPAIGNS, findMission } from './campaign.js';
 import { AI } from './ai.js';
 import { updateBars } from './entities.js';
+import * as fx from './fx.js';
 
 const $ = (s) => document.querySelector(s);
 const isTouch = matchMedia('(pointer: coarse)').matches;
@@ -162,9 +163,7 @@ function setSelection(list) {
 let selNodeMarker = null;
 function showNodeMarker(n) {
   if (!selNodeMarker) {
-    selNodeMarker = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 20).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false }));
-    selNodeMarker.renderOrder = 1;
+    selNodeMarker = fx.makeRing(0.55, 0xffe27a);
     scene.add(selNodeMarker);
   }
   selNodeMarker.position.set(n.x + 0.5, 0.04, n.z + 0.5);
@@ -287,9 +286,7 @@ function command(sx, sy) {
 // marcatore del comando che svanisce
 const flags = [];
 function flagAt(x, z, color) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.3, 16).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, depthTest: false, depthWrite: false }));
-  m.renderOrder = 1;
+  const m = fx.makeRing(0.4, color);
   m.position.set(x, 0.05, z);
   scene.add(m);
   flags.push({ m, t: 0.7 });
@@ -432,6 +429,7 @@ $('#zoomOut').onclick = () => { cam.dist *= 1.25; };
 function rotateView(dir) {
   cam.yaw += dir * Math.PI / 2;
   VIEW.yaw = cam.yaw;
+  fx.turnAllShadows(game);
   const quarter = ((Math.round((cam.yaw - CAM_YAW) / (Math.PI / 2)) % 4) + 4) % 4;
   toast(`Visuale ruotata: ${['Nord', 'Est', 'Sud', 'Ovest'][quarter]}`);
 }
@@ -451,6 +449,28 @@ function toast(text) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
+
+// icone disegnate a tratto (al posto delle emoji, che cambiano aspetto su ogni telefono)
+const SVG = {
+  rotL: '<path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M7.6 2.6v4.6h4.6"/>',
+  rotR: '<path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M16.4 2.6v4.6h-4.6"/>',
+  hero: '<path class="fill" d="M3.5 8l4.3 3.4L12 5l4.2 6.4L20.5 8 19 17.5H5z"/><path d="M5.5 20.5h13"/>',
+  pick: '<path d="M4.5 20L15 8.5"/><path class="fill" d="M8 3.5c7-.8 12.8 4.6 12.5 12C18 10.5 13.5 6 8 3.5z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  box: '<path stroke-dasharray="3.6 2.8" d="M4 5h16v14H4z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  sound: '<path class="fill" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+  mute: '<path class="fill" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  repeat: '<path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19M16 3l3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5M8 21l-3-3 3-3"/>',
+  spring: '<path d="M12 21v-9"/><path class="fill" d="M12 13C12 8 8.5 6 4 6c0 4.5 3 7 8 7zM12 11c0-4 3-6.5 8-6.5 0 4.5-3 6.5-8 6.5z"/>',
+  summer: '<circle class="fill" cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>',
+  autumn: '<path class="fill" d="M19.5 4.5C9 4.5 5 9.5 6.5 17.5c8 1 13-3 13-13z"/><path d="M4 20.5L14.5 9.5"/>',
+  winter: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
+};
+const svg = (k) => `<svg class="svg svg-${k}" viewBox="0 0 24 24" aria-hidden="true">${SVG[k]}</svg>`;
+$('#rotL').innerHTML = svg('rotL'); $('#rotR').innerHTML = svg('rotR'); $('#heroBtn').innerHTML = svg('hero');
+$('#zoomIn').innerHTML = svg('plus'); $('#zoomOut').innerHTML = svg('minus'); $('#boxBtn').innerHTML = svg('box'); $('#menuBtn').innerHTML = svg('menu');
+$('#idleBtn').firstChild.replaceWith(document.createRange().createContextualFragment(svg('pick')));
 
 const ico = (k, cls = 'ico') => `<img class="${cls}" src="${url('icon_' + k)}" alt="${RES_LABEL[k] || k}">`;
 function costText(cost) {
@@ -473,7 +493,7 @@ function renderTopBar() {
     chip.innerHTML = `${ico('crown')}${cr.holder ? (cr.holder.faction === 'shadow' ? `Dominio ${Math.floor(cr.dominion)}/${CROWN.dominion}s` : cr.ritual ? `Rito ${Math.floor(cr.ritual)}/${CROWN.ritual}s` : `Corruzione ${Math.floor((cr.holder.corruption || 0) * 100)}%`) : 'A terra'}`;
   } else chip.hidden = true;
   const se = game.seasons.current, lt = Math.ceil(game.seasons.left);
-  $('#season').textContent = `${se.icon} ${se.name} ${Math.floor(lt / 60)}:${String(lt % 60).padStart(2, '0')}`;
+  $('#season').innerHTML = `${svg(se.id)} ${se.name} ${Math.floor(lt / 60)}:${String(lt % 60).padStart(2, '0')}`;
   $('#season').className = se.id + (game.players[PLAYER].starving ? ' starving' : '');
   const hero = myHero();
   $('#heroBtn').classList.toggle('dead', !hero);
@@ -504,7 +524,7 @@ function entName(e) {
 function facLabel(e) {
   if (e.faction === 'neutral') return e.kind === 'site' ? '<p class="fac">Luogo della mappa</p>' : '<p class="fac" style="color:#c9b28a">Creatura selvaggia</p>';
   const f = FACTIONS[e.faction];
-  return `<p class="fac" style="color:#${f.color.toString(16).padStart(6, '0')}">${f.name}</p>`;
+  return `<p class="fac" style="color:color-mix(in srgb, #${f.color.toString(16).padStart(6, '0')} 55%, #fff)">${f.name}</p>`;
 }
 function siteInfo(e) {
   const alive = e.guards.filter(g => g.alive).length;
@@ -624,7 +644,7 @@ function refreshPanel(force = false) {
       if (e.queue.length) buttons.push({ id: 'cancel', label: 'Annulla ultimo', sub: '', ok: true });
       if (BUILDINGS[e.type].trains.some(t => t !== 'hero')) {
         const rt = e.repeat || e.lastType;
-        buttons.push({ id: 'repeat', label: e.repeat ? '🔁 Continuo: attivo' : '🔁 Continuo', sub: rt ? FACTIONS[PLAYER].names[rt] : 'addestra prima un\'unità', ok: true, cls: e.repeat ? 'on' : '' });
+        buttons.push({ id: 'repeat', label: svg('repeat') + (e.repeat ? 'Continuo: attivo' : 'Continuo'), sub: rt ? FACTIONS[PLAYER].names[rt] : 'addestra prima un\'unità', ok: true, cls: e.repeat ? 'on' : '' });
       }
     }
   }
@@ -720,13 +740,14 @@ $('#idleBtn').onclick = selectIdle;
 let weather = null;
 function makeWeather() {
   const snow = new THREE.Mesh(new THREE.PlaneGeometry(260, 260).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
+    new THREE.MeshBasicMaterial({ color: 0xffffff, map: fx.snowTex(), transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
+  snow.material.map.repeat.set(fx.SNOW_REPEAT, fx.SNOW_REPEAT);
   snow.position.set(MAP_SIZE / 2, 0.005, MAP_SIZE / 2);
   snow.renderOrder = -1;
   const n = isTouch ? 350 : 700, pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 60; pos[i * 3 + 1] = Math.random() * 14; pos[i * 3 + 2] = (Math.random() - 0.5) * 60; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const flakes = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: isTouch ? 4 : 3, sizeAttenuation: false, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
+  const flakes = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, map: fx.flakeTex(), size: (isTouch ? 4 : 5) * renderer.getPixelRatio(), sizeAttenuation: false, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
   flakes.renderOrder = 20;
   scene.add(snow, flakes);
   return { snow, flakes, target: new THREE.Color(1, 1, 1) };
@@ -735,10 +756,11 @@ function updateWeather(dt) {
   if (!weather) return;
   const se = game.seasons.current;
   const winter = se.id === 'winter';
+  weather.snow.visible = weather.snow.material.opacity > 0.01;   // senza neve non si disegna: meno lavoro per il telefono
   // la neve arriva e se ne va piano
   const k = Math.min(1, dt * 1.0);
   const snowBase = game.map.seasons?.snow || 0;   // Terre Gelide: un velo di neve tutto l'anno
-  weather.snow.material.opacity += ((winter ? 0.38 + snowBase : snowBase) - weather.snow.material.opacity) * k;
+  weather.snow.material.opacity += (Math.min(0.92, (winter ? 0.8 : 0) + snowBase * 1.6) - weather.snow.material.opacity) * k;
   weather.flakes.material.opacity += ((winter ? 0.85 : snowBase ? 0.3 : 0) - weather.flakes.material.opacity) * k;
   weather.flakes.visible = weather.flakes.material.opacity > 0.02;
   if (weather.flakes.visible) {
@@ -760,18 +782,15 @@ function updateWeather(dt) {
 // effetti visivi delle abilità: un anello che si espande
 const effects = [];
 function abilityEffect(h, a, radius, color, target) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
-  m.renderOrder = 1;
+  const m = fx.makeRing(1, color);
   const at = target || h;
   m.position.set(at.x, 0.08, at.z);
   scene.add(m);
   effects.push({ m, t: 0, life: 0.6, radius });
   if (target) { // fulmine: colonna di luce sul bersaglio
-    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 6, 5),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthTest: false }));
+    const bolt = fx.makeBolt(color);
     bolt.renderOrder = 4;
-    bolt.position.set(target.x, 3, target.z);
+    bolt.position.set(target.x, 0, target.z);
     scene.add(bolt);
     effects.push({ m: bolt, t: 0, life: 0.35, bolt: true });
   }
@@ -781,9 +800,9 @@ function updateEffects(dt) {
   for (let i = effects.length - 1; i >= 0; i--) {
     const f = effects[i]; f.t += dt;
     const k = f.t / f.life;
-    if (!f.bolt) f.m.scale.setScalar(Math.max(0.01, f.radius * Math.min(1, k * 1.4)));
+    if (!f.bolt) f.m.scale.setScalar(Math.max(0.01, 2.25 * f.radius * Math.min(1, k * 1.4)));
     f.m.material.opacity = Math.max(0, 0.9 * (1 - k));
-    if (k >= 1) { scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); effects.splice(i, 1); }
+    if (k >= 1) { scene.remove(f.m); if (!f.bolt) f.m.geometry.dispose(); f.m.material.dispose(); effects.splice(i, 1); }
   }
 }
 // annuncio grande (cambio d'era)
@@ -796,11 +815,18 @@ function banner(title, sub) {
 // ---- minimappa ---------------------------------------------------------------------
 const mini = $('#minimap');
 const mctx = mini.getContext('2d');
+let miniBase = null;      // terreno rimpicciolito una volta sola per partita
 function drawMinimap() {
-  const W = mini.width, k = W / MAP_SIZE;
+  const W = mini.width, k = W / MAP_SIZE, q = W / 160;   // q: i segni restano grandi uguali anche con più pixel
+  if (miniBase?.game !== game) {
+    // più passaggi a metà: niente disturbo puntinato
+    let src = game.groundCanvas;
+    while (src.width > W * 2) { const h = document.createElement('canvas'); h.width = h.height = src.width / 2; h.getContext('2d').drawImage(src, 0, 0, h.width, h.width); src = h; }
+    miniBase = { game, src };
+  }
   // sfondo: il terreno dipinto della partita, rimpicciolito
-  mctx.drawImage(game.groundCanvas, 0, 0, W, W);
-  mctx.fillStyle = 'rgba(0,0,0,0.15)'; mctx.fillRect(0, 0, W, W);
+  mctx.drawImage(miniBase.src, 0, 0, W, W);
+  mctx.fillStyle = 'rgba(0,0,0,0.12)'; mctx.fillRect(0, 0, W, W);
   mctx.drawImage(game.territory.canvas, 0, 0, W, W);
   const col = { tree: '#1f4424', bush: '#c23a4a', stone: '#9aa0a6', gold: '#f2c84b' };
   for (const n of game.nodes) { if (!n.alive) continue; mctx.fillStyle = col[n.type]; mctx.fillRect(n.x * k, n.z * k, k, k); }
@@ -813,17 +839,18 @@ function drawMinimap() {
     mctx.fillRect(st.cx * k, st.cz * k, st.size * k, st.size * k);
   }
   const c = game.crown;
-  if (c && (c.holder || c.ground)) { const p = c.holder || c.ground; mctx.fillStyle = '#b45cff'; mctx.beginPath(); mctx.arc(p.x * k, p.z * k, 4, 0, 7); mctx.fill(); }
+  if (c && (c.holder || c.ground)) { const p = c.holder || c.ground; mctx.fillStyle = '#b45cff'; mctx.beginPath(); mctx.arc(p.x * k, p.z * k, 4 * q, 0, 7); mctx.fill(); }
   for (const u of game.units) {
-    if (u.faction === 'neutral') { mctx.fillStyle = '#c9b28a'; const z = u.type === 'dragon' || u.type === 'flame' ? 5 : 3; mctx.fillRect(u.x * k - z / 2, u.z * k - z / 2, z, z); continue; }
+    if (u.faction === 'neutral') { mctx.fillStyle = '#c9b28a'; const z = (u.type === 'dragon' || u.type === 'flame' ? 5 : 3) * q; mctx.fillRect(u.x * k - z / 2, u.z * k - z / 2, z, z); continue; }
     mctx.fillStyle = u.isHero ? (u.faction === PLAYER ? '#ffd75e' : '#c9f3ff') : u.faction === PLAYER ? '#8fb6ff' : '#ff7a70';
-    const sz = u.isHero ? 5 : 3;
+    const sz = (u.isHero ? 6 : 3.4) * q;
+    const fill = mctx.fillStyle; mctx.fillStyle = 'rgba(0,0,0,0.75)'; mctx.fillRect(u.x * k - sz / 2 - 1.5, u.z * k - sz / 2 - 1.5, sz + 3, sz + 3); mctx.fillStyle = fill;
     mctx.fillRect(u.x * k - sz / 2, u.z * k - sz / 2, sz, sz);
   }
   // area inquadrata
   const corners = [[0, 0], [innerWidth, 0], [innerWidth, innerHeight], [0, innerHeight]].map(([x, y]) => screenToGround(x, y));
   if (corners.every(Boolean)) {
-    mctx.strokeStyle = '#fff'; mctx.lineWidth = 1;
+    mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.2 * q;
     mctx.beginPath();
     corners.forEach((p, i) => { const x = p.x * k, y = p.z * k; i ? mctx.lineTo(x, y) : mctx.moveTo(x, y); });
     mctx.closePath(); mctx.stroke();
@@ -907,6 +934,9 @@ function startGame(mission = null) {
   game.on('territory', () => { if (selection[0]?.kind === 'region') refreshPanel(true); });
   TINT.setRGB(1, 1, 1);
   weather = makeWeather();
+  fx.resetFx(scene);
+  game.on('died', fx.fallen);
+  game.on('hit', (t, a) => { if (a && t.sprite) fx.sparkAt(t.x, t.kind === 'building' ? 0.9 : 0.8 + (t.lift || 0), t.z); });
   colonizing = false;
   game.on('level', h => { if (h.faction === PLAYER) toast(`${FACTIONS[PLAYER].names.hero} sale al livello ${h.level}!`); });
   game.on('era', (f, era) => {
@@ -962,7 +992,9 @@ function startGame(mission = null) {
     $('#over').hidden = false;
   });
   const tc = game.buildings.find(b => b.faction === PLAYER && b.type === 'tc');
-  Object.assign(cam, { tx: tc.x + 3, tz: tc.z - 1, yaw: CAM_YAW, dist: innerWidth < innerHeight ? 22 : 16 });
+  // sul telefono in verticale la base sta al centro dello spazio libero sopra il pannello
+  const tall = innerWidth < innerHeight;
+  Object.assign(cam, { tx: tc.x + (tall ? 1.8 : 3), tz: tc.z + (tall ? 1.2 : -1), yaw: CAM_YAW, dist: tall ? 22 : 16 });
   VIEW.yaw = CAM_YAW;
   selection = []; placing = null; paused = false; selNodeMarker = null; flags.length = 0; effects.length = 0;
   $('#start').hidden = true; $('#over').hidden = true; $('#hud').hidden = false;
@@ -1098,10 +1130,12 @@ function loop(now) {
   for (const u of game.units) updateBars(u, camera, selection.includes(u));
   for (const b of game.buildings) updateBars(b, camera, selection.includes(b));
   updateEffects(dt);
+  if (!paused) fx.burnBuildings(game.buildings, dt);
+  fx.updateFx(dt);
   updateWeather(dt);
   for (let i = flags.length - 1; i >= 0; i--) {
     const f = flags[i]; f.t -= dt;
-    f.m.material.opacity = Math.max(0, f.t / 0.7); f.m.scale.setScalar(1 + (0.7 - f.t));
+    f.m.material.opacity = Math.max(0, f.t / 0.7); f.m.scale.setScalar(0.9 * (0.5 + f.t));   // si stringe sul punto indicato
     if (f.t <= 0) { scene.remove(f.m); flags.splice(i, 1); }
   }
   if (selNodeMarker && selection[0]?.kind === 'node' && !selection[0].alive) setSelection([]);
@@ -1116,8 +1150,8 @@ requestAnimationFrame(loop);
 window.__ombra = { get game() { return game; }, get ai() { return ai; }, startGame, cam, setSelection, command, VERSION };
 
 // ---- comandi dell'audio (V.0.11.0) ----------------------------------------------------
-function toggleMute() { const m = audio.toggleMute(); $('#muteBtn').textContent = m ? '🔇' : '🔊'; }
-$('#muteBtn').textContent = audio.settings.muted ? '🔇' : '🔊';
+function toggleMute() { $('#muteBtn').innerHTML = svg(audio.toggleMute() ? 'mute' : 'sound'); }
+$('#muteBtn').innerHTML = svg(audio.settings.muted ? 'mute' : 'sound');
 $('#muteBtn').onclick = toggleMute;
 $('#volSfx').value = audio.settings.sfx * 100;
 $('#volMusic').value = audio.settings.music * 100;

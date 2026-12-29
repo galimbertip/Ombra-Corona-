@@ -282,3 +282,67 @@ ul.obj li::before, #objList li::before { content: '◇'; position: absolute; lef
 .vol { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
 .vol label { display: flex; align-items: center; gap: 10px; justify-content: space-between; color: var(--muted); }
 .vol input { flex: 1; max-width: 200px; accent-color: var(--gold); }
+
+/* interfaccia più leggibile: pannello pieno, icone a tratto, telefono riordinato */
+.svg { width: 22px; height: 22px; display: block; margin: auto; fill: none; stroke: #ecd9a8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.svg .fill { fill: rgba(236, 217, 168, .28); }
+#heroBtn .svg { stroke: var(--gold); }
+#heroBtn .svg .fill { fill: rgba(224, 180, 58, .55); }
+#season { display: inline-flex; align-items: center; gap: 4px; }
+#season .svg { width: 15px; height: 15px; margin: 0; stroke-width: 2.2; }
+#season .svg-spring { stroke: #9ddc6a; } #season .svg-spring .fill { fill: rgba(130, 210, 80, .5); }
+#season .svg-summer { stroke: #ffd35a; } #season .svg-summer .fill { fill: #ffd35a; }
+#season .svg-autumn { stroke: #f0964a; } #season .svg-autumn .fill { fill: rgba(240, 130, 50, .5); }
+#season .svg-winter { stroke: #bfe6ff; }
+.cmds .svg-repeat { display: inline-block; width: 16px; height: 16px; margin: 0 5px 0 0; vertical-align: -3px; }
+
+#topbar { background: linear-gradient(#241c14, rgba(20, 17, 15, .92)); border-bottom-color: #8a6d38; box-shadow: 0 2px 10px rgba(0, 0, 0, .45); }
+#bottom { background: linear-gradient(#2b2219, #17120e 55%); border-top: 1px solid #8a6d38; box-shadow: 0 -3px 14px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 226, 150, .16); }
+#camBtns button { background: linear-gradient(rgba(56, 45, 31, .94), rgba(26, 21, 16, .94)); box-shadow: 0 2px 6px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 226, 150, .14); padding: 0; }
+#menuBtn, #muteBtn { position: relative; width: 38px; height: 30px; padding: 0; background: linear-gradient(#3a2f20, #231c14); }
+#menuBtn .svg, #muteBtn .svg { width: 19px; height: 19px; }
+#menuBtn::after, #muteBtn::after { content: ''; position: absolute; inset: -8px -4px; }   /* zona di tocco più grande del disegno */
+#minimap { image-rendering: auto; border: 2px solid #8a6d38; box-shadow: 0 0 0 1px #120d09, 0 2px 8px rgba(0, 0, 0, .6); }
+#panel p { color: #cfc3ab; }
+.cmds button { background: linear-gradient(#3a2f22, #261e16); box-shadow: inset 0 1px 0 rgba(255, 226, 150, .1); }
+.cmds button small { color: #cfc3ab; }
+.cmds button.ability { background: linear-gradient(#4c3c1f, #33280f); }
+.cmds button.era { background: linear-gradient(#25404f, #18262f); }
+/* bloccato o troppo caro: si spegne il disegno, non la scritta */
+.cmds button:disabled { opacity: 1; background: #1d1813; border-color: #463a27; }
+.cmds button:disabled .lbl { color: #a79a82; }
+.cmds button:disabled small { color: #a79a82; }
+.cmds button:disabled .pic { filter: grayscale(.8); opacity: .5; }
+.cmds button.poor { opacity: 1; }
+.cmds button.poor .pic { opacity: .6; }
+.hp { border: 1px solid #120d09; } .hp i { background: linear-gradient(#5fdc74, #2f9c45); }
+.hp span, .xp span, .qbar span { color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
+
+@media (max-width: 720px), (max-height: 500px) {
+  .cmds button { font-size: 13px; }
+  .cmds button .pic { width: 30px; height: 30px; }
+  #camBtns button { width: 44px; height: 44px; }
+}
+/* telefono in verticale: ritratto accanto alla minimappa, comandi sotto a tutta larghezza */
+@media (max-width: 720px) and (orientation: portrait) {
+  #bottom { display: block; max-height: 46vh; overflow-y: auto; }
+  #minimap { float: left; margin-right: 10px; width: 92px; height: 92px; }
+  #panel { display: block; align-content: normal; min-height: 92px; max-height: none; overflow: visible; }
+  #panel::after { content: ''; display: block; clear: both; }
+  #panel .portrait { float: left; width: 60px; height: 60px; margin-right: 8px; }
+  #panel .info { display: flow-root; min-height: 92px; }
+  #panel .info { padding-right: 50px; }
+  #panel .info .xp { margin-right: -50px; }   /* sotto la ✕ c'è posto: la scritta ci sta intera */
+  #panel .info h3 { font-size: 17px; line-height: 1.15; }
+  #panel .cmds { clear: both; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
+  .cmds button { flex: 1 1 calc(50% - 52px); min-height: 48px; }
+  .cmds button .lbl { min-width: 0; }
+  .cmds button.small { flex: 0 0 46px; justify-content: center; }
+  .cmds button[data-cmd="desel"] { position: absolute; top: 6px; right: 8px; width: 44px; min-height: 44px; height: 44px; padding: 0; }
+  .cmds button[data-cmd="stop"], .cmds button[data-cmd="cancel"] { flex: 1 1 90px; justify-content: center; }
+  .queue button { width: 40px; height: 40px; }
+  .hp { height: 18px; } .hp span { font-size: 12px; line-height: 16px; }
+  #topbar .right { min-height: 32px; }
+  #camBtns { top: 92px; }
+  #toast { top: 70px; }
+}

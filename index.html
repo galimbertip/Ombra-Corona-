@@ -15,7 +15,7 @@
     window.BUILD = 'V.0.11.0';
     (function () {
       var v = '?v=' + window.BUILD;
-      var mods = ['main', 'version', 'config', 'assets', 'world', 'entities', 'game', 'ai', 'maps', 'territory', 'seasons', 'creatures', 'campaign', 'audio'];
+      var mods = ['main', 'version', 'config', 'assets', 'world', 'entities', 'game', 'ai', 'maps', 'territory', 'seasons', 'creatures', 'campaign', 'audio', 'fx'];
       var map = { imports: {} };
       mods.forEach(function (m) { map.imports['./js/' + m + '.js'] = './js/' + m + '.js' + v; });
       map.imports['./lib/three.module.js'] = './lib/three.module.js' + v;
@@ -57,7 +57,7 @@
       <button id="boxBtn" title="Selezione a riquadro">▢</button>
     </div>
     <footer id="bottom">
-      <canvas id="minimap" width="160" height="160"></canvas>
+      <canvas id="minimap" width="320" height="320"></canvas>
       <div id="panel"></div>
     </footer>
   </div>

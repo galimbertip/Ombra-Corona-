@@ -19,7 +19,7 @@ export const BONUS = {
   pianura: { label: 'Pianura', desc: '+3 popolazione', pop: 3 },
 };
 
-const PX = 8; // pixel per cella nella texture dei confini
+const PX = 10; // pixel per cella nella texture dei confini
 
 export class Territory {
   constructor(scene, rng, nodes, bases) {
@@ -94,29 +94,65 @@ export class Territory {
   popBonus(f) { return this.owned(f).filter(r => r.bonus === 'pianura').length * BONUS.pianura.pop; }
   setHighlight(r) { if (this.highlight !== r) { this.highlight = r; this.redraw(); } }
 
+  // per ogni pixel: regione più vicina (A), seconda (B) e distanza in celle dal confine tra le due.
+  // I pesi sono sfumati su 4x4 celle (curva B-spline): i confini vengono curvi invece che a gradini.
+  smoothBorders() {
+    const N = MAP_SIZE, S = N * PX, id = this.cellRegion;
+    this.pxA = new Uint8Array(S * S); this.pxB = new Uint8Array(S * S); this.pxD = new Float32Array(S * S);
+    const ws = [], base = [];
+    for (let i = 0; i < S; i++) {
+      const u = (i + 0.5) / PX - 0.5, f = Math.floor(u), t = u - f;
+      base.push(f - 1);
+      ws.push([(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6]);
+    }
+    const lim = (v) => v < 0 ? 0 : v >= N ? N - 1 : v;
+    const w = new Float32Array(this.regions.length), seen = [];
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      seen.length = 0;
+      for (let j = 0; j < 4; j++) {
+        const row = lim(base[y] + j) * N, wy = ws[y][j];
+        for (let i = 0; i < 4; i++) {
+          const r = id[row + lim(base[x] + i)];
+          if (w[r] === 0) seen.push(r);
+          w[r] += wy * ws[x][i] + 1e-9;
+        }
+      }
+      let a = seen[0], b = -1;
+      for (let k = 1; k < seen.length; k++) { const r = seen[k]; if (w[r] > w[a]) { b = a; a = r; } else if (b < 0 || w[r] > w[b]) b = r; }
+      const p = y * S + x;
+      this.pxA[p] = a; this.pxB[p] = b < 0 ? a : b;
+      this.pxD[p] = b < 0 ? 9 : (w[a] - w[b]) / 1.33;
+      for (const r of seen) w[r] = 0;
+    }
+  }
+
   redraw() {
-    const N = MAP_SIZE, g = this.canvas.getContext('2d');
-    g.clearRect(0, 0, N * PX, N * PX);
-    const color = f => '#' + FACTIONS[f].color.toString(16).padStart(6, '0');
-    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
-      const r = this.regions[this.cellRegion[z * N + x]];
-      if (r.owner) { g.fillStyle = color(r.owner) + '26'; g.fillRect(x * PX, z * PX, PX, PX); }
-      if (r === this.highlight) { g.fillStyle = 'rgba(255,240,170,0.22)'; g.fillRect(x * PX, z * PX, PX, PX); }
+    if (!this.pxA) this.smoothBorders();
+    const S = MAP_SIZE * PX, g = this.canvas.getContext('2d');
+    const img = this.img || (this.img = g.createImageData(S, S)), d = img.data;
+    d.fill(0);
+    const rgb = this.regions.map(r => { const c = r.owner ? FACTIONS[r.owner].color : 0; return [c >> 16, (c >> 8) & 255, c & 255]; });
+    const own = this.regions.map(r => r.owner), hl = this.highlight ? this.highlight.id : -1;
+    for (let p = 0, i = 0; p < S * S; p++, i += 4) {
+      const a = this.pxA[p], b = this.pxB[p], D = this.pxD[p];
+      let R = 0, G = 0, B = 0, A = 0;
+      if (a === hl || (b === hl && D < 0.12)) {
+        // regione indicata: oro
+        R = 255; G = 226; B = 130; A = D < 0.17 ? 245 : 45 + 90 * Math.max(0, 1 - D / 0.9);
+      } else if (own[a]) {
+        // territorio di un popolo: velo leggero, bordo netto e alone verso l'interno
+        [R, G, B] = rgb[a]; A = 20;
+        if (own[a] !== own[b] && D < 9) {
+          // la linea sfuma in due pixel: niente bordi seghettati quando ci si avvicina
+          const line = Math.max(0, Math.min(1, (0.24 - D) / 0.16)), l = 0.14 * line;
+          R += (255 - R) * l; G += (255 - G) * l; B += (255 - B) * l;
+          A = Math.max(235 * line, 20 + 100 * Math.max(0, 1 - D / 0.9) ** 2);
+        }
+      } else if (own[b]) { A = 95 * Math.max(0, 1 - D / 0.22); }     // filo scuro fuori dal confine: stacca dal prato
+      else if (D < 0.16) { R = 30; G = 25; B = 10; A = 70 * (1 - D / 0.16); }   // tra regioni libere: solo un segno leggero
+      d[i] = R; d[i + 1] = G; d[i + 2] = B; d[i + 3] = A;
     }
-    // confini: linea sottile tra regioni, colorata dove passa il confine di un popolo
-    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
-      const a = this.regions[this.cellRegion[z * N + x]];
-      const edge = (b, x0, y0, x1, y1) => {
-        if (b === a) return;
-        const own = a.owner !== b.owner ? (a.owner || b.owner) : null;
-        const hl = a === this.highlight || b === this.highlight;
-        g.strokeStyle = hl ? 'rgba(255,225,120,0.95)' : own ? color(own) + 'cc' : 'rgba(30,25,10,0.28)';
-        g.lineWidth = hl || own ? 2 : 1;
-        g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-      };
-      if (x + 1 < N) edge(this.regions[this.cellRegion[z * N + x + 1]], (x + 1) * PX, z * PX, (x + 1) * PX, (z + 1) * PX);
-      if (z + 1 < N) edge(this.regions[this.cellRegion[(z + 1) * N + x]], x * PX, (z + 1) * PX, (x + 1) * PX, (z + 1) * PX);
-    }
+    g.putImageData(img, 0, 0);
     this.tex.needsUpdate = true;
   }
 }

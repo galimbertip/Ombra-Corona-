@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.js';
 import { unitDef, BUILDINGS, FACTION_MODS, VIEW, CAM_PITCH, CREATURES } from './config.js';
 import { makeSprite, TINT } from './assets.js';
+import { makeRing, makeSquareRing, makeBase, makeCastShadow, layCastShadow, makeBuildingShadow } from './fx.js';
 
 let NEXT_ID = 1;
 // tipi di andatura: sway = dondolio (radianti), bob = sollevamento tra un passo e l'altro, squash = schiacciamento all'appoggio,
@@ -23,32 +24,14 @@ const COS_P = Math.cos(CAM_PITCH), SIN_P = Math.sin(CAM_PITCH);
 // altezza nel mondo a cui un punto appare "h" più in alto sullo schermo
 const screenUp = (h) => h / COS_P;
 
-// --- elementi a terra (anelli, ombre) e barre vita -----------------------------
-function groundDecal(geo, color, opacity) {
-  const m = new THREE.Mesh(geo.rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false, depthWrite: false }));
-  m.position.y = 0.02;
-  m.renderOrder = 1;
-  return m;
-}
-function makeRing(radius) {
-  const ring = groundDecal(new THREE.RingGeometry(radius * 0.85, radius, 28), 0x7dff7d, 0.9);
-  ring.scale.z = 1;
-  ring.visible = false;
-  return ring;
-}
-function makeShadow(w) {
-  const s = groundDecal(new THREE.CircleGeometry(0.5, 20), 0x000000, 0.28);
-  s.scale.set(w, 1, w * 0.75);
-  return s;
-}
+// --- barre vita (anelli e ombre sono in fx.js) -----------------------------
 function makeHpBar(width, y) {
   const g = new THREE.Group();
-  const mk = (color, order) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(width, 0.1), new THREE.MeshBasicMaterial({ color, depthTest: false, depthWrite: false }));
+  const mk = (color, order, pad = 0) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(width + pad, 0.1 + pad), new THREE.MeshBasicMaterial({ color, depthTest: false, depthWrite: false }));
     m.renderOrder = order; return m;
   };
-  const bg = mk(0x220000, 10), fg = mk(0x4cd964, 11);
+  const bg = mk(0x120c08, 10, 0.07), fg = mk(0x4cd964, 11);
   g.add(bg, fg);
   g.position.y = y;
   g.userData = { fg, width };
@@ -121,11 +104,13 @@ export class Unit {
     this.mesh = new THREE.Group();
     const big = cr ? Math.max(0.4, Math.min(1.4, this.sprite.scale.x * 0.35)) : type === 'knight' ? 0.55 : 0.4;
     this.ring = makeRing(big);
-    this.shadow = makeShadow(cr ? big * 2.2 : type === 'knight' ? 1.0 : 0.6);
+    this.ring.visible = false;
+    this.base = makeBase(faction, cr ? big * 2.4 : type === 'knight' ? 1.05 : 0.8);
+    this.shadow = makeCastShadow(this.spriteName);
     this.radius = cr ? big * 0.8 : 0.3;
     this.splash = cr?.splash || 0; this.regen = cr?.regen || 0;
     this.hpBar = makeHpBar(type === 'hero' || cr ? 0.9 : 0.6, screenUp(h + (this.lift || 0) + 0.12));
-    this.mesh.add(this.shadow, this.ring, this.sprite, this.hpBar);
+    this.mesh.add(this.shadow, this.base, this.ring, this.sprite, this.hpBar);
     this.ranged = st.range > 2;
     this.siege = st.siege || 1;
     this.buffUntil = 0; this.slowUntil = 0;
@@ -138,7 +123,7 @@ export class Unit {
       this.mesh.add(this.levelSprite);
       this.ring.scale.setScalar(1.3);
       // aura dorata sempre visibile sotto l'eroe
-      this.aura = groundDecal(new THREE.RingGeometry(0.45, 0.6, 28), faction === 'men' ? 0xe0b43a : 0x9fe8ff, 0.6);
+      this.aura = makeRing(0.56, faction === 'men' ? 0xf2c84b : 0x9fe8ff);
       this.mesh.add(this.aura);
     }
     this.mesh.position.set(x, 0, z);
@@ -181,6 +166,7 @@ export class Unit {
     }
     this.sprite.scale.set((flip ? -this.baseW : this.baseW) * sx, this.baseH * sy, 1);
     this.sprite.position.y = bob;
+    layCastShadow(this.shadow, flip ? -this.baseW : this.baseW, this.baseH, 0.04, this.lift || 0);
     // colpo d'arma: leggero scatto in avanti
     if (this.swing > 0) rot += flip ? 0.12 : -0.12;
     this.sprite.material.rotation = rot;
@@ -220,9 +206,13 @@ export class Building {
     this.sprite = this.place(makeSprite(name, { width, own: true }));
     this.site = this.place(makeSprite('bld_construction', { width: st.size * Math.SQRT2 * 0.98 }));
     this.mesh = new THREE.Group();
-    this.ring = makeRing(st.size * 0.78);
+    this.ring = makeSquareRing(st.size);
+    this.ring.visible = false;
+    // altezza delle mura sopra la pianta: decide quanto è lunga l'ombra
+    this.shadowHeight = type === 'farm' ? 0.25 : Math.max(0.5, (this.sprite.scale.y - 2 * this.drop) * 0.9);
+    this.shadow = makeBuildingShadow(st.size, this.shadowHeight);
     this.hpBar = makeHpBar(st.size * 0.8, screenUp(Math.max(0.6, this.sprite.scale.y - this.drop) + 0.15));
-    this.mesh.add(this.ring, this.site, this.sprite, this.hpBar);
+    this.mesh.add(this.shadow, this.ring, this.site, this.sprite, this.hpBar);
     this.mesh.position.set(this.x, 0, this.z);
     this.mesh.userData.entity = this;
     this.updateConstructionLook();
@@ -282,9 +272,10 @@ export class Site {
     const drop = (st.size / Math.SQRT2) * SIN_P;
     this.sprite.center.set(0.5, drop / this.sprite.scale.y - 0.02);
     this.mesh = new THREE.Group();
-    this.ring = makeRing(st.size * 0.78);
-    this.ring.material.color.setHex(0xffe27a);
-    this.mesh.add(this.ring, this.sprite);
+    this.ring = makeSquareRing(st.size, 0xffe27a);
+    this.ring.visible = false;
+    this.shadow = makeBuildingShadow(st.size, Math.max(0.4, (this.sprite.scale.y - 2 * drop) * 0.7));
+    this.mesh.add(this.shadow, this.ring, this.sprite);
     this.mesh.position.set(this.x, 0, this.z);
     this.mesh.userData.entity = this;
   }

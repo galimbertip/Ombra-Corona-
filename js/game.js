@@ -10,8 +10,8 @@ import { placeSites, spawnGuardians, createCrown, updateWild, onKilled, siteOf }
 import { Unit, Building } from './entities.js';
 import * as THREE from '../lib/three.module.js';
 
-const ARROW_GEO = new THREE.CylinderGeometry(0.03, 0.03, 0.5, 4).rotateX(Math.PI / 2);
-const ARROW_MAT = new THREE.MeshBasicMaterial({ color: 0x2b1d0e, depthTest: false });
+const ARROW_GEO = new THREE.CylinderGeometry(0.035, 0.035, 0.6, 4).rotateX(Math.PI / 2);
+const ARROW_MAT = new THREE.MeshBasicMaterial({ color: 0xf0dfae, depthTest: false });
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 export const QUEUE_MAX = 10;
